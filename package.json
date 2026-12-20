@@ -1,0 +1,163 @@
+{
+  "name": "dsh-unitflow",
+  "version": "0.1.0-rc2",
+  "description": "Linux, Windows and macOS adapter for UnitFlowCore on DSH",
+  "type": "module",
+  "license": "GPL-3.0-only",
+  "keywords": [
+    "unitflow",
+    "dsh",
+    "workflow",
+    "plugin",
+    "sandbox",
+    "audit"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/oldcitynight/dsh-unitflow.git"
+  },
+  "homepage": "https://github.com/oldcitynight/dsh-unitflow#readme",
+  "bugs": {
+    "url": "https://github.com/oldcitynight/dsh-unitflow/issues"
+  },
+  "workflowCompatibilityEpoch": 1,
+  "os": [
+    "linux",
+    "win32",
+    "darwin"
+  ],
+  "engines": {
+    "node": ">=24.9.0",
+    "dsh": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2"
+  },
+  "main": "./index.mjs",
+  "exports": {
+    ".": "./index.mjs",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./platform": "./platform/index.mjs"
+  },
+  "bin": {
+    "dsh-unitflow-convert": "./scripts/convert.mjs"
+  },
+  "dependencies": {
+    "undici": "8.11.2",
+    "yaml": "2.9.1",
+    "zod": "4.6.7",
+    "unitflow-core": "^0.1.0-rc2",
+    "koffi": "^3.1.1"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/schemastery": "3.19.0",
+    "@deepseek-ai/dsh-llm": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-session": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-tools": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-typert-protocol": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-fs": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-credentials-local": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-authorization": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/cordis": "4.1.0",
+    "@deepseek-ai/dsh-agent": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-agent-instructions": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-home-paths": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-sandbox-policy": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-scope": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-user-approval": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-tool-fs": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-tool-fs-search": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-tool-bash": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-tool-web": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-session-projection": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-system-prompt": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-agent-loop": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-token-meter": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-fs-sandbox": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-working-directory": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-subprocess-local": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-sandbox-local": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-bash-sandbox": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-shell-env": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-skill": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-fs-observation-policy": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-session-persistence-jsonl": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-tool-call-timeout-policy": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-llm-deepseek": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-user-questions": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-session-format-v3-to-v4": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-session-stats": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-compaction-image-offload": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-llm-retry": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-app-boot": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-deepseek-account": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-tool-executor-native": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-tool-pwsh": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "@deepseek-ai/dsh-pwsh-sandbox": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2"
+  },
+  "devDependencies": {
+    "@deepseek-ai/dsh": "0.3.0-rc.1",
+    "acorn": "8.19.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-client-ui-chat",
+        "@deepseek-ai/dsh-client-ui-tool"
+      ]
+    }
+  },
+  "dynamicContextCapabilities": {
+    "autoReasoningEffort": 1,
+    "nativeReasoningTransport": 1,
+    "nativeEvidenceCompaction": 1,
+    "toolErrorPolicy": 2,
+    "roleExtensions": 1,
+    "negotiatedToolPolicies": 1,
+    "roleModelBackends": 1,
+    "userGuidance": 1,
+    "formattedReports": 1,
+    "streamingArchiveAudit": 1,
+    "visualEvidence": 1
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "build": "node scripts/build-client.mjs",
+    "prepack": "npm run build",
+    "pack:line": "node scripts/pack-line.mjs",
+    "check:roles": "node scripts/check-role-tools.mjs",
+    "convert": "node scripts/convert.mjs",
+    "patch:host": "node scripts/patch-native-host.mjs"
+  },
+  "files": [
+    "*.mjs",
+    "*.json",
+    "*.txt",
+    "client.js",
+    "cordis.patch.yml",
+    "adapter",
+    "compat",
+    "host",
+    "platform",
+    "policies",
+    "web",
+    "scripts",
+    "README.md",
+    "LICENSE"
+  ],
+  "optionalDependencies": {
+    "@microsoft/mxc-sdk": "^1.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-tool-pwsh": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-pwsh-sandbox": {
+      "optional": true
+    }
+  }
+}

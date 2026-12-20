@@ -1,0 +1,462 @@
+[
+  {
+    "slot": 0,
+    "branch": "main",
+    "host": "0.3.0-rc.1",
+    "tag": "next",
+    "hosts": [
+      "0.3.0-rc.1",
+      "0.3.0-alpha.1",
+      "0.2.3-alpha.4"
+    ],
+    "dshRange": "0.3.0-rc.1 || 0.3.0-alpha.1 || 0.2.3-alpha.4",
+    "nodeRange": "^24.22.3 || >=26.13.1",
+    "cordisVersion": "4.2.0 || 4.2.0-alpha.4 || 4.2.0-alpha.3",
+    "schemasteryVersion": "3.20.0 || 3.20.0-alpha.4 || 3.20.0-alpha.3",
+    "toolEra": 1,
+    "hostToolEras": {
+      "0.3.0-rc.1": 1,
+      "0.3.0-alpha.1": 1,
+      "0.2.3-alpha.4": 1
+    },
+    "hostToolAliases": {
+      "0.3.0-rc.1": {
+        "office_render": "document_render",
+        "office_convert": "document_convert",
+        "office_recalculate": "document_recalculate"
+      },
+      "0.3.0-alpha.1": {
+        "office_render": "document_render",
+        "office_convert": "document_convert",
+        "office_recalculate": "document_recalculate"
+      },
+      "0.2.3-alpha.4": {
+        "office_render": "document_render",
+        "office_convert": "document_convert",
+        "office_recalculate": "document_recalculate"
+      }
+    },
+    "sessionStorePackage": "@deepseek-ai/dsh-session-store",
+    "rpcMode": "resource",
+    "accountPackage": "@deepseek-ai/dsh-deepseek-account",
+    "clientInject": [
+      "@deepseek-ai/dsh-client-ui-conversation",
+      "@deepseek-ai/dsh-api-remotes",
+      "@deepseek-ai/dsh-client-ui-chat",
+      "@deepseek-ai/dsh-client-ui-tool"
+    ],
+    "peerOverrides": {},
+    "removedPeers": [
+      "@deepseek-ai/dsh-tool-executor-native"
+    ],
+    "addedPeers": {
+      "@deepseek-ai/dsh-session-store": "0.3.0-rc.1 || 0.3.0-alpha.1 || 0.2.3-alpha.4",
+      "@deepseek-ai/dsh-session-data": "0.3.0-rc.1 || 0.3.0-alpha.1 || 0.2.3-alpha.4",
+      "@deepseek-ai/dsh-session-data-persisted": "0.3.0-rc.1 || 0.3.0-alpha.1 || 0.2.3-alpha.4"
+    },
+    "hostPatches": {
+      "0.3.0-rc.1": [
+        "dsh-client-ui-renderer"
+      ],
+      "0.3.0-alpha.1": [
+        "dsh-client-ui-renderer"
+      ],
+      "0.2.3-alpha.4": [
+        "dsh-client-ui-renderer"
+      ]
+    }
+  },
+  {
+    "slot": 1,
+    "branch": "0.2.3-alpha.3",
+    "host": "0.2.3-alpha.3",
+    "tag": "dsh-0.2.3-alpha.3",
+    "hosts": [
+      "0.2.3-alpha.3",
+      "0.2.3-alpha.2"
+    ],
+    "dshRange": "0.2.3-alpha.3 || 0.2.3-alpha.2",
+    "nodeRange": "^24.22.3 || >=26.13.1",
+    "cordisVersion": "4.2.0-alpha.2 || 4.2.0-alpha.1",
+    "schemasteryVersion": "3.20.0-alpha.2 || 3.20.0-alpha.1",
+    "toolEra": 1,
+    "hostToolEras": {
+      "0.2.3-alpha.3": 1,
+      "0.2.3-alpha.2": 2
+    },
+    "hostToolAliases": {
+      "0.2.3-alpha.3": {
+        "office_render": "document_render",
+        "office_convert": "document_convert",
+        "office_recalculate": "document_recalculate"
+      }
+    },
+    "hostSpecificPeers": {
+      "@deepseek-ai/dsh-tool-executor-native": [
+        "0.2.3-alpha.2"
+      ]
+    },
+    "rpcMode": "resource",
+    "accountPackage": "@deepseek-ai/dsh-deepseek-account",
+    "clientInject": [
+      "@deepseek-ai/dsh-client-ui-conversation",
+      "@deepseek-ai/dsh-api-remotes",
+      "@deepseek-ai/dsh-client-ui-chat",
+      "@deepseek-ai/dsh-client-ui-tool"
+    ],
+    "peerOverrides": {
+      "@deepseek-ai/dsh-tool-executor-native": "0.2.3-alpha.2"
+    },
+    "peerDependenciesMeta": {
+      "@deepseek-ai/dsh-tool-executor-native": {
+        "optional": true
+      }
+    },
+    "removedPeers": [],
+    "addedPeers": {},
+    "hostPatches": {
+      "0.2.3-alpha.3": [
+        "dsh-client-ui-renderer"
+      ],
+      "0.2.3-alpha.2": [
+        "dsh-client-ui-renderer"
+      ]
+    }
+  },
+  {
+    "slot": 2,
+    "branch": "0.2.2-rc.5",
+    "host": "0.2.2-rc.5",
+    "tag": "latest",
+    "hosts": [
+      "0.2.2-rc.5",
+      "0.2.2-rc.4",
+      "0.2.2-rc.3",
+      "0.2.2-rc.2"
+    ],
+    "dshRange": "0.2.2-rc.5 || 0.2.2-rc.4 || 0.2.2-rc.3 || 0.2.2-rc.2",
+    "nodeRange": ">=24.9.0",
+    "cordisVersion": "4.1.0",
+    "schemasteryVersion": "3.19.0",
+    "toolEra": 2,
+    "rpcMode": "resource",
+    "accountPackage": "@deepseek-ai/dsh-deepseek-account",
+    "clientInject": [
+      "@deepseek-ai/dsh-client-ui-conversation",
+      "@deepseek-ai/dsh-api-remotes",
+      "@deepseek-ai/dsh-client-ui-chat",
+      "@deepseek-ai/dsh-client-ui-tool"
+    ],
+    "peerOverrides": {},
+    "removedPeers": [],
+    "addedPeers": {},
+    "hostPatches": {
+      "0.2.2-rc.5": [
+        "dsh-client-ui-renderer"
+      ],
+      "0.2.2-rc.4": [
+        "dsh-client-ui-renderer"
+      ],
+      "0.2.2-rc.3": [
+        "dsh-client-ui-renderer"
+      ],
+      "0.2.2-rc.2": [
+        "dsh-client-ui-renderer"
+      ]
+    }
+  },
+  {
+    "slot": 3,
+    "branch": "0.2.2-rc.1",
+    "host": "0.2.2-rc.1",
+    "tag": "dsh-0.2.2-rc.1",
+    "hosts": [
+      "0.2.2-rc.1",
+      "0.2.2-alpha.3"
+    ],
+    "dshRange": "0.2.2-rc.1 || 0.2.2-alpha.3",
+    "nodeRange": "^22.19.0 || >=24.0.0",
+    "cordisVersion": "4.1.0 || 4.0.6-alpha.2",
+    "schemasteryVersion": "3.19.0 || 3.18.6-alpha.2",
+    "toolEra": 2,
+    "rpcMode": "resource",
+    "accountPackage": "@deepseek-ai/dsh-deepseek-account-platform",
+    "clientInject": [
+      "@deepseek-ai/dsh-client-ui-conversation",
+      "@deepseek-ai/dsh-api-remotes",
+      "@deepseek-ai/dsh-client-ui-chat",
+      "@deepseek-ai/dsh-client-ui-tool"
+    ],
+    "peerOverrides": {},
+    "removedPeers": [
+      "@deepseek-ai/dsh-deepseek-account"
+    ],
+    "addedPeers": {
+      "@deepseek-ai/dsh-deepseek-account-platform": "0.2.2-rc.1 || 0.2.2-alpha.3"
+    },
+    "hostPatches": {
+      "0.2.2-rc.1": [
+        "dsh-client-ui-renderer"
+      ],
+      "0.2.2-alpha.3": [
+        "dsh-client-ui-renderer"
+      ]
+    }
+  },
+  {
+    "slot": 4,
+    "branch": "0.2.1-rc.5",
+    "host": "0.2.1-rc.5",
+    "tag": "dsh-0.2.1-rc.5",
+    "hosts": [
+      "0.2.1-rc.5",
+      "0.2.1-rc.4",
+      "0.2.1-rc.3",
+      "0.2.1-rc.2",
+      "0.2.1-rc.1",
+      "0.2.1-alpha.5"
+    ],
+    "dshRange": "0.2.1-rc.5 || 0.2.1-rc.4 || 0.2.1-rc.3 || 0.2.1-rc.2 || 0.2.1-rc.1 || 0.2.1-alpha.5",
+    "nodeRange": "^22.19.0 || >=24.0.0",
+    "cordisVersion": "4.0.5",
+    "schemasteryVersion": "3.18.5",
+    "toolEra": 3,
+    "rpcMode": "resource",
+    "accountPackage": "@deepseek-ai/dsh-deepseek-account-platform",
+    "clientInject": [
+      "@deepseek-ai/dsh-client-ui-conversation",
+      "@deepseek-ai/dsh-api-remotes",
+      "@deepseek-ai/dsh-client-ui-chat",
+      "@deepseek-ai/dsh-client-ui-tool"
+    ],
+    "peerOverrides": {},
+    "removedPeers": [
+      "@deepseek-ai/dsh-deepseek-account",
+      "@deepseek-ai/dsh-tool-executor-native"
+    ],
+    "addedPeers": {
+      "@deepseek-ai/dsh-deepseek-account-platform": "0.2.1-rc.5 || 0.2.1-rc.4 || 0.2.1-rc.3 || 0.2.1-rc.2 || 0.2.1-rc.1 || 0.2.1-alpha.5"
+    },
+    "hostPatches": {
+      "0.2.1-rc.5": [
+        "dsh-client-ui-renderer"
+      ],
+      "0.2.1-rc.4": [
+        "dsh-client-ui-renderer"
+      ],
+      "0.2.1-rc.3": [
+        "dsh-client-ui-renderer"
+      ],
+      "0.2.1-rc.2": [
+        "dsh-client-ui-renderer"
+      ],
+      "0.2.1-rc.1": [
+        "dsh-client-ui-renderer"
+      ],
+      "0.2.1-alpha.5": [
+        "dsh-client-ui-renderer"
+      ]
+    }
+  },
+  {
+    "slot": 5,
+    "branch": "0.2.2-alpha.2",
+    "host": "0.2.2-alpha.2",
+    "tag": "dsh-0.2.2-alpha.2",
+    "hosts": [
+      "0.2.2-alpha.2"
+    ],
+    "dshRange": "0.2.2-alpha.2",
+    "nodeRange": "^22.19.0 || >=24.0.0",
+    "cordisVersion": "4.0.6-alpha.2",
+    "schemasteryVersion": "3.18.6-alpha.2",
+    "toolEra": 2,
+    "rpcMode": "resource",
+    "accountPackage": "@deepseek-ai/dsh-deepseek-account-platform",
+    "clientInject": [
+      "@deepseek-ai/dsh-client-ui-conversation",
+      "@deepseek-ai/dsh-api-remotes",
+      "@deepseek-ai/dsh-client-ui-chat",
+      "@deepseek-ai/dsh-client-ui-tool"
+    ],
+    "peerOverrides": {},
+    "removedPeers": [
+      "@deepseek-ai/dsh-deepseek-account"
+    ],
+    "addedPeers": {
+      "@deepseek-ai/dsh-deepseek-account-platform": "0.2.2-alpha.2"
+    },
+    "hostPatches": {
+      "0.2.2-alpha.2": [
+        "dsh-client-ui-renderer",
+        "dsh-agent-preset-registry",
+        "dsh-app-boot"
+      ]
+    },
+    "hostPreparation": {
+      "script": "scripts/patch-native-host.mjs",
+      "required": true
+    }
+  },
+  {
+    "slot": 6,
+    "branch": "0.2.1-alpha.4",
+    "host": "0.2.1-alpha.4",
+    "tag": "dsh-0.2.1-alpha.4",
+    "hosts": [
+      "0.2.1-alpha.4",
+      "0.2.1-alpha.3"
+    ],
+    "dshRange": "0.2.1-alpha.4 || 0.2.1-alpha.3",
+    "nodeRange": "^22.19.0 || >=24.0.0",
+    "cordisVersion": "4.0.5",
+    "schemasteryVersion": "3.18.5",
+    "toolEra": 3,
+    "rpcMode": "resource",
+    "accountPackage": "@deepseek-ai/dsh-deepseek-account-platform",
+    "clientInject": [
+      "@deepseek-ai/dsh-client-ui-conversation",
+      "@deepseek-ai/dsh-api-remotes",
+      "@deepseek-ai/dsh-client-ui-chat",
+      "@deepseek-ai/dsh-client-ui-tool"
+    ],
+    "peerOverrides": {},
+    "removedPeers": [
+      "@deepseek-ai/dsh-deepseek-account",
+      "@deepseek-ai/dsh-tool-executor-native"
+    ],
+    "addedPeers": {
+      "@deepseek-ai/dsh-deepseek-account-platform": "0.2.1-alpha.4 || 0.2.1-alpha.3"
+    },
+    "hostPatches": {
+      "0.2.1-alpha.4": [
+        "dsh-client-ui-renderer"
+      ],
+      "0.2.1-alpha.3": [
+        "dsh-client-ui-renderer"
+      ]
+    }
+  },
+  {
+    "slot": 7,
+    "branch": "0.2.1-alpha.2",
+    "host": "0.2.1-alpha.2",
+    "tag": "dsh-0.2.1-alpha.2",
+    "hosts": [
+      "0.2.1-alpha.2"
+    ],
+    "dshRange": "0.2.1-alpha.2",
+    "nodeRange": "^22.19.0 || >=24.0.0",
+    "cordisVersion": "4.0.5",
+    "schemasteryVersion": "3.18.5",
+    "toolEra": 3,
+    "rpcMode": "lookup",
+    "accountPackage": "@deepseek-ai/dsh-deepseek-account-platform",
+    "clientInject": [
+      "@deepseek-ai/dsh-client-ui-conversation",
+      "@deepseek-ai/dsh-api-remotes",
+      "@deepseek-ai/dsh-client-ui-chat",
+      "@deepseek-ai/dsh-client-ui-tool"
+    ],
+    "peerOverrides": {},
+    "removedPeers": [
+      "@deepseek-ai/dsh-deepseek-account",
+      "@deepseek-ai/dsh-tool-executor-native"
+    ],
+    "addedPeers": {
+      "@deepseek-ai/dsh-deepseek-account-platform": "0.2.1-alpha.2"
+    },
+    "hostPatches": {
+      "0.2.1-alpha.2": [
+        "dsh-client-ui-renderer"
+      ]
+    }
+  },
+  {
+    "slot": 8,
+    "branch": "0.2.1-alpha.1",
+    "host": "0.2.1-alpha.1",
+    "tag": "dsh-0.2.1-alpha.1",
+    "hosts": [
+      "0.2.1-alpha.1"
+    ],
+    "dshRange": "0.2.1-alpha.1",
+    "nodeRange": "^22.19.0 || >=24.0.0",
+    "cordisVersion": "4.0.5",
+    "schemasteryVersion": "3.18.5",
+    "toolEra": 3,
+    "rpcMode": "lookup",
+    "accountPackage": "@deepseek-ai/dsh-deepseek-account-platform",
+    "clientInject": [
+      "@deepseek-ai/dsh-client-ui-conversation",
+      "@deepseek-ai/dsh-api-remotes",
+      "@deepseek-ai/dsh-client-ui-chat",
+      "@deepseek-ai/dsh-client-ui-tool"
+    ],
+    "peerOverrides": {},
+    "removedPeers": [
+      "@deepseek-ai/dsh-deepseek-account",
+      "@deepseek-ai/dsh-tool-executor-native",
+      "@deepseek-ai/dsh-working-directory"
+    ],
+    "addedPeers": {
+      "@deepseek-ai/dsh-deepseek-account-platform": "0.2.1-alpha.1"
+    },
+    "hostPatches": {
+      "0.2.1-alpha.1": [
+        "dsh-client-ui-renderer",
+        "dsh-session"
+      ]
+    },
+    "hostPreparation": {
+      "script": "scripts/patch-native-host.mjs",
+      "required": true
+    }
+  },
+  {
+    "slot": 9,
+    "branch": "0.2.0-rc.2",
+    "host": "0.2.0-rc.2",
+    "tag": "dsh-0.2.0-rc.2",
+    "hosts": [
+      "0.2.0-rc.2",
+      "0.2.0-rc.1"
+    ],
+    "dshRange": "0.2.0-rc.2 || 0.2.0-rc.1",
+    "nodeRange": "^22.19.0 || >=24.0.0",
+    "cordisVersion": "4.0.5",
+    "schemasteryVersion": "3.18.5",
+    "toolEra": 3,
+    "rpcMode": "lookup",
+    "accountPackage": "@deepseek-ai/dsh-deepseek-account-platform",
+    "clientInject": [
+      "@deepseek-ai/dsh-client-ui-conversation",
+      "@deepseek-ai/dsh-api-remotes",
+      "@deepseek-ai/dsh-client-ui-chat",
+      "@deepseek-ai/dsh-client-ui-tool"
+    ],
+    "peerOverrides": {},
+    "removedPeers": [
+      "@deepseek-ai/dsh-deepseek-account",
+      "@deepseek-ai/dsh-tool-executor-native",
+      "@deepseek-ai/dsh-working-directory"
+    ],
+    "addedPeers": {
+      "@deepseek-ai/dsh-deepseek-account-platform": "0.2.0-rc.2 || 0.2.0-rc.1"
+    },
+    "hostPatches": {
+      "0.2.0-rc.2": [
+        "dsh-client-ui-renderer",
+        "dsh-session"
+      ],
+      "0.2.0-rc.1": [
+        "dsh-client-ui-renderer",
+        "dsh-session"
+      ]
+    },
+    "hostPreparation": {
+      "script": "scripts/patch-native-host.mjs",
+      "required": true
+    }
+  }
+]

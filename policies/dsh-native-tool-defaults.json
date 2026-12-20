@@ -1,0 +1,682 @@
+{
+  "version": 1,
+  "toolAliases": {
+    "office_render": "document_render",
+    "office_convert": "document_convert",
+    "office_recalculate": "document_recalculate"
+  },
+  "nativeTools": [
+    {
+      "family": "patch_and_office_work",
+      "origin": "native",
+      "tools": [
+        "apply_patch",
+        "office_render",
+        "office_convert",
+        "office_recalculate",
+        "document_render",
+        "document_convert",
+        "document_recalculate"
+      ],
+      "roles": [
+        "executor",
+        "result_work"
+      ],
+      "reason": "在当前单元内修改工作区或生成文档，仍需显式绑定原生工具及权限。"
+    },
+    {
+      "family": "interactive_terminals",
+      "origin": "native",
+      "tools": [
+        "user_terminal_list",
+        "user_terminal_read"
+      ],
+      "roles": [],
+      "reason": "终端内容可能来自其他会话，默认不进入单元。"
+    },
+    {
+      "family": "external_worktree",
+      "origin": "native",
+      "tools": [
+        "enter_worktree",
+        "exit_worktree"
+      ],
+      "roles": [],
+      "reason": "单元的工作区绑定由其基线固定。"
+    },
+    {
+      "family": "exec_host_switching",
+      "origin": "native",
+      "tools": [
+        "list_host",
+        "change_host"
+      ],
+      "roles": [],
+      "reason": "切换或枚举远端执行宿主不在单元工作区授权范围内。"
+    },
+    {
+      "family": "native_timeline",
+      "origin": "native",
+      "tools": [
+        "timeline_tree",
+        "timeline_tasks",
+        "timeline_pull",
+        "timeline_read",
+        "timeline_reply"
+      ],
+      "roles": [],
+      "reason": "官方 Timeline 与单元工作流不兼容。"
+    },
+    {
+      "family": "host_scheduling",
+      "origin": "native",
+      "tools": [
+        "schedule_view",
+        "schedule_edit",
+        "session_send_message",
+        "cordis_inspect",
+        "propose_action"
+      ],
+      "roles": [],
+      "reason": "外部调度、会话投递及宿主检查未随本单元授权。"
+    },
+    {
+      "family": "workspace_read",
+      "origin": "native",
+      "tools": [
+        "read",
+        "glob",
+        "grep"
+      ],
+      "roles": [
+        "controller",
+        "preplanning",
+        "executor",
+        "result_work"
+      ],
+      "reason": "规划探查或叶内读取；审计者使用其范围内的专用证据读取器。"
+    },
+    {
+      "family": "visual_evidence",
+      "origin": "native",
+      "tools": [
+        "read_image"
+      ],
+      "roles": [
+        "unit_router",
+        "baseline_audit",
+        "controller",
+        "preplanning",
+        "executor",
+        "result_work",
+        "result_check",
+        "result_repair",
+        "plan_check",
+        "updater",
+        "reviewer",
+        "blockage",
+        "blockage_audit",
+        "group_audit",
+        "scope_plan",
+        "scope_update",
+        "scope_audit",
+        "scope_blockage",
+        "scope_pause",
+        "task_reporter",
+        "progress_reporter",
+        "guidance_intake",
+        "guidance_router",
+        "compaction",
+        "unit_planner",
+        "unit_plan_audit",
+        "unit_rebaseline",
+        "unit_audit"
+      ],
+      "reason": "所有角色可以读取本工作区内的图片证据；需宿主附件服务及图像模型路由，不授予写入、执行或跨任务权限。"
+    },
+    {
+      "family": "network_read",
+      "origin": "native",
+      "tools": [
+        "web_search",
+        "web_fetch"
+      ],
+      "roles": [
+        "controller",
+        "preplanning",
+        "executor",
+        "result_work"
+      ],
+      "reason": "规划或执行所需检索，仍受原生网络权限和任务工具绑定限制。"
+    },
+    {
+      "family": "shell",
+      "origin": "native",
+      "tools": [
+        "bash"
+      ],
+      "roles": [
+        "preplanning",
+        "executor",
+        "result_work"
+      ],
+      "reason": "预规划允许基础条件探查；执行者在叶内运行命令。原生权限和规划命令检查继续生效。"
+    },
+    {
+      "family": "workspace_work",
+      "origin": "native",
+      "tools": [
+        "write",
+        "edit",
+        "pwsh",
+        "str_replace_editor",
+        "load_workspace_dependencies"
+      ],
+      "roles": [
+        "executor",
+        "result_work"
+      ],
+      "reason": "工作区写入、终端执行或依赖安装只能由执行角色承担。"
+    },
+    {
+      "family": "skill_read",
+      "origin": "native",
+      "tools": [
+        "skill"
+      ],
+      "roles": [
+        "controller",
+        "executor",
+        "result_work"
+      ],
+      "reason": "读取已获准的 Skill；不能通过文字授予工具或改变角色。"
+    },
+    {
+      "family": "presentation",
+      "origin": "native",
+      "tools": [
+        "present"
+      ],
+      "roles": [
+        "controller",
+        "executor",
+        "result_work"
+      ],
+      "reason": "呈现本叶成果；审查和报告角色复用宿主的报告输出通路。"
+    },
+    {
+      "family": "human_question",
+      "origin": "native",
+      "tools": [
+        "ask_user_question"
+      ],
+      "roles": [
+        "controller",
+        "preplanning",
+        "executor",
+        "result_work"
+      ],
+      "reason": "必要信息向用户询问；不把用户回答自动转换为验收结论。"
+    },
+    {
+      "family": "goal_read",
+      "origin": "native",
+      "tools": [
+        "get_goal"
+      ],
+      "roles": [
+        "controller"
+      ],
+      "reason": "主会话目标由控制层管理；叶执行使用固定任务合同。"
+    },
+    {
+      "family": "host_plan_mode",
+      "origin": "native",
+      "tools": [
+        "exit_plan_mode"
+      ],
+      "roles": [
+        "controller"
+      ],
+      "reason": "由主会话退出原生规划模式；后台角色不能擅自解除主会话的规划边界。"
+    },
+    {
+      "family": "external_resource_read",
+      "origin": "native",
+      "tools": [
+        "list_mcp_resources",
+        "list_mcp_resource_templates",
+        "read_mcp_resource"
+      ],
+      "roles": [
+        "preplanning",
+        "executor",
+        "result_work"
+      ],
+      "reason": "规划或叶内按需读取已授权外部资料；Direct 需显式绑定宿主适配，不向审查角色提供无范围的外部资源入口。"
+    },
+    {
+      "family": "alternate_plan_mutation",
+      "origin": "native",
+      "tools": [
+        "create_goal",
+        "update_goal",
+        "todo_write"
+      ],
+      "roles": [],
+      "reason": "联动状态由任务图状态机持有规划和进度，禁止另建竞争清单或改写主目标。"
+    },
+    {
+      "family": "alternate_orchestration",
+      "origin": "native",
+      "tools": [
+        "subagent",
+        "workflow",
+        "ralph",
+        "spawn_teammate",
+        "send_message",
+        "wait_agent",
+        "interrupt_agent",
+        "list_agents",
+        "list_subagent_models",
+        "team_task_create",
+        "team_task_list",
+        "team_task_get",
+        "team_task_update",
+        "create_worktree"
+      ],
+      "roles": [],
+      "reason": "隔离角色不另起执行循环、并行代理或跨会话调度；专门联动需要独立适配。"
+    },
+    {
+      "family": "persistent_execution",
+      "origin": "native",
+      "tools": [
+        "job_output",
+        "job_list",
+        "job_kill",
+        "terminal_open",
+        "terminal_send",
+        "terminal_read",
+        "terminal_signal",
+        "terminal_close",
+        "terminal_list"
+      ],
+      "roles": [],
+      "reason": "长期终端和后台作业需要生命周期适配，不能绕过当前串行叶和工具回执边界。"
+    },
+    {
+      "family": "persistent_schedule",
+      "origin": "native",
+      "tools": [
+        "schedule_create",
+        "schedule_list",
+        "schedule_delete",
+        "schedule_update"
+      ],
+      "roles": [],
+      "reason": "角色不另建跨会话持久调度。"
+    },
+    {
+      "family": "cross_session_read",
+      "origin": "native",
+      "tools": [
+        "session_search",
+        "session_event_search",
+        "session_trace",
+        "session_event_trace",
+        "session_event_read"
+      ],
+      "roles": [],
+      "reason": "使用当前工作流的证据工具，不能通过全局会话查询跨任务读私有轨迹。"
+    },
+    {
+      "family": "host_state",
+      "origin": "native",
+      "tools": [
+        "working_directory",
+        "cordis_inspect_list",
+        "cordis_inspect_query"
+      ],
+      "roles": [],
+      "reason": "工作目录和宿主配置已固定；角色不能跨越固定工作区或读取宿主内部状态。"
+    },
+    {
+      "family": "alternate_transport",
+      "origin": "native",
+      "tools": [
+        "run_code"
+      ],
+      "roles": [],
+      "reason": "当前 direct 使用原生逐工具协议，不能经另一执行通道绕过可见工具与回执检查。"
+    }
+  ],
+  "nativeRoleDefaults": {
+    "controller": {
+      "add": [
+        "read",
+        "glob",
+        "grep",
+        "read_image",
+        "web_search",
+        "web_fetch",
+        "skill",
+        "present",
+        "ask_user_question",
+        "get_goal",
+        "exit_plan_mode"
+      ]
+    },
+    "preplanning": {
+      "add": [
+        "apply_patch",
+        "office_render",
+        "office_convert",
+        "office_recalculate",
+        "document_render",
+        "document_convert",
+        "document_recalculate",
+        "user_terminal_list",
+        "user_terminal_read",
+        "enter_worktree",
+        "exit_worktree",
+        "timeline_tree",
+        "timeline_tasks",
+        "timeline_pull",
+        "timeline_read",
+        "timeline_reply",
+        "schedule_view",
+        "schedule_edit",
+        "session_send_message",
+        "cordis_inspect",
+        "propose_action",
+        "write",
+        "edit",
+        "pwsh",
+        "str_replace_editor",
+        "load_workspace_dependencies",
+        "skill",
+        "present",
+        "get_goal",
+        "exit_plan_mode",
+        "create_goal",
+        "update_goal",
+        "todo_write",
+        "subagent",
+        "workflow",
+        "ralph",
+        "spawn_teammate",
+        "send_message",
+        "wait_agent",
+        "interrupt_agent",
+        "list_agents",
+        "list_subagent_models",
+        "team_task_create",
+        "team_task_list",
+        "team_task_get",
+        "team_task_update",
+        "create_worktree",
+        "job_output",
+        "job_list",
+        "job_kill",
+        "terminal_open",
+        "terminal_send",
+        "terminal_read",
+        "terminal_signal",
+        "terminal_close",
+        "terminal_list",
+        "schedule_create",
+        "schedule_list",
+        "schedule_delete",
+        "schedule_update",
+        "session_search",
+        "session_event_search",
+        "session_trace",
+        "session_event_trace",
+        "session_event_read",
+        "working_directory",
+        "cordis_inspect_list",
+        "cordis_inspect_query",
+        "run_code"
+      ]
+    },
+    "executor": {
+      "add": [
+        "user_terminal_list",
+        "user_terminal_read",
+        "enter_worktree",
+        "exit_worktree",
+        "timeline_tree",
+        "timeline_tasks",
+        "timeline_pull",
+        "timeline_read",
+        "timeline_reply",
+        "schedule_view",
+        "schedule_edit",
+        "session_send_message",
+        "cordis_inspect",
+        "propose_action",
+        "get_goal",
+        "exit_plan_mode",
+        "create_goal",
+        "update_goal",
+        "todo_write",
+        "subagent",
+        "workflow",
+        "ralph",
+        "spawn_teammate",
+        "send_message",
+        "wait_agent",
+        "interrupt_agent",
+        "list_agents",
+        "list_subagent_models",
+        "team_task_create",
+        "team_task_list",
+        "team_task_get",
+        "team_task_update",
+        "create_worktree",
+        "job_output",
+        "job_list",
+        "job_kill",
+        "terminal_open",
+        "terminal_send",
+        "terminal_read",
+        "terminal_signal",
+        "terminal_close",
+        "terminal_list",
+        "schedule_create",
+        "schedule_list",
+        "schedule_delete",
+        "schedule_update",
+        "session_search",
+        "session_event_search",
+        "session_trace",
+        "session_event_trace",
+        "session_event_read",
+        "working_directory",
+        "cordis_inspect_list",
+        "cordis_inspect_query",
+        "run_code"
+      ]
+    },
+    "result_work": {
+      "add": [
+        "user_terminal_list",
+        "user_terminal_read",
+        "enter_worktree",
+        "exit_worktree",
+        "timeline_tree",
+        "timeline_tasks",
+        "timeline_pull",
+        "timeline_read",
+        "timeline_reply",
+        "schedule_view",
+        "schedule_edit",
+        "session_send_message",
+        "cordis_inspect",
+        "propose_action",
+        "get_goal",
+        "exit_plan_mode",
+        "create_goal",
+        "update_goal",
+        "todo_write",
+        "subagent",
+        "workflow",
+        "ralph",
+        "spawn_teammate",
+        "send_message",
+        "wait_agent",
+        "interrupt_agent",
+        "list_agents",
+        "list_subagent_models",
+        "team_task_create",
+        "team_task_list",
+        "team_task_get",
+        "team_task_update",
+        "create_worktree",
+        "job_output",
+        "job_list",
+        "job_kill",
+        "terminal_open",
+        "terminal_send",
+        "terminal_read",
+        "terminal_signal",
+        "terminal_close",
+        "terminal_list",
+        "schedule_create",
+        "schedule_list",
+        "schedule_delete",
+        "schedule_update",
+        "session_search",
+        "session_event_search",
+        "session_trace",
+        "session_event_trace",
+        "session_event_read",
+        "working_directory",
+        "cordis_inspect_list",
+        "cordis_inspect_query",
+        "run_code"
+      ]
+    },
+    "unit_router": {
+      "add": [
+        "read_image"
+      ]
+    },
+    "unit_planner": {
+      "add": [
+        "read_image"
+      ]
+    },
+    "unit_plan_audit": {
+      "add": [
+        "read_image"
+      ]
+    },
+    "unit_rebaseline": {
+      "add": [
+        "read_image"
+      ]
+    },
+    "unit_audit": {
+      "add": [
+        "read_image"
+      ]
+    },
+    "baseline_audit": {
+      "add": [
+        "read_image"
+      ]
+    },
+    "result_check": {
+      "add": [
+        "read_image"
+      ]
+    },
+    "result_repair": {
+      "add": [
+        "read_image"
+      ]
+    },
+    "plan_check": {
+      "add": [
+        "read_image"
+      ]
+    },
+    "updater": {
+      "add": [
+        "read_image"
+      ]
+    },
+    "reviewer": {
+      "add": [
+        "read_image"
+      ]
+    },
+    "blockage": {
+      "add": [
+        "read_image"
+      ]
+    },
+    "blockage_audit": {
+      "add": [
+        "read_image"
+      ]
+    },
+    "group_audit": {
+      "add": [
+        "read_image"
+      ]
+    },
+    "scope_plan": {
+      "add": [
+        "read_image"
+      ]
+    },
+    "scope_update": {
+      "add": [
+        "read_image"
+      ]
+    },
+    "scope_audit": {
+      "add": [
+        "read_image"
+      ]
+    },
+    "scope_blockage": {
+      "add": [
+        "read_image"
+      ]
+    },
+    "scope_pause": {
+      "add": [
+        "read_image"
+      ]
+    },
+    "task_reporter": {
+      "add": [
+        "read_image"
+      ]
+    },
+    "progress_reporter": {
+      "add": [
+        "read_image"
+      ]
+    },
+    "guidance_intake": {
+      "add": [
+        "read_image"
+      ]
+    },
+    "guidance_router": {
+      "add": [
+        "read_image"
+      ]
+    },
+    "compaction": {
+      "add": [
+        "read_image"
+      ]
+    }
+  }
+}

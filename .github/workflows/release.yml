@@ -1,0 +1,461 @@
+name: Release (3-OS Verify + 10-Slot npm OIDC + GitHub Release)
+
+on:
+  push:
+    tags:
+      - 'v*.*.*-rc*'
+      - 'v*.*.*-release*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to validate & publish (e.g. v0.1.0-rc1)'
+        required: true
+        type: string
+      dry_run:
+        description: 'Run full 3-OS verification without publishing'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  parse-tag:
+    name: Parse & validate release tag
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+      base_version: ${{ steps.meta.outputs.base_version }}
+      channel: ${{ steps.meta.outputs.channel }}
+      rev: ${{ steps.meta.outputs.rev }}
+      is_prerelease: ${{ steps.meta.outputs.is_prerelease }}
+      primary_dist_tag: ${{ steps.meta.outputs.primary_dist_tag }}
+      dry_run: ${{ steps.meta.outputs.dry_run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: repo
+      - name: Validate tag format & package.json alignment
+        id: meta
+        working-directory: repo
+        shell: bash
+        env:
+          INPUT_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+          INPUT_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const tag = String(process.env.INPUT_TAG || '').trim();
+          const m = /^v([0-9]+\.[0-9]+\.[0-9]+)-(rc|release)([1-9][0-9]*)$/.exec(tag);
+          if (!m) {
+            console.error(`Invalid UnitFlow release tag: "${tag}". Expected v<MAJOR>.<MINOR>.<PATCH>-(rc|release)<REV>.`);
+            process.exit(1);
+          }
+          const [, baseVersion, channel, rev] = m;
+          const version = `${baseVersion}-${channel}${rev}`;
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          const pkgBase = String(pkg.version || '').split('-')[0];
+          if (pkgBase !== baseVersion) {
+            console.error(`Base version mismatch: tag="${tag}" expects base "${baseVersion}", found "${pkg.version}".`);
+            process.exit(1);
+          }
+          const isPrerelease = channel === 'rc' ? 'true' : 'false';
+          const primaryDistTag = channel === 'rc' ? 'next' : 'latest';
+          const dryRun = String(process.env.INPUT_DRY_RUN) === 'true' ? 'true' : 'false';
+          const out = [
+            `tag=${tag}`,
+            `version=${version}`,
+            `base_version=${baseVersion}`,
+            `channel=${channel}`,
+            `rev=${rev}`,
+            `is_prerelease=${isPrerelease}`,
+            `primary_dist_tag=${primaryDistTag}`,
+            `dry_run=${dryRun}`,
+          ].join('\n') + '\n';
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, out);
+          console.log(out);
+          NODE
+
+  verify:
+    name: Verify (${{ matrix.os }})
+    needs: [parse-tag]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: repo
+      - name: Optional fallback checkout of UnitFlowCore@main
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          repository: oldcitynight/UnitFlowCore
+          ref: main
+          path: UnitFlowCore
+          token: ${{ secrets.UNITFLOW_READ_TOKEN || github.token }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Canonicalize TEMP/TMP/TMPDIR on Windows
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const os = require('node:os');
+          const realTmp = fs.realpathSync.native(os.tmpdir());
+          const lines = [`TEMP=${realTmp}`, `TMP=${realTmp}`, `TMPDIR=${realTmp}`];
+          fs.appendFileSync(process.env.GITHUB_ENV, lines.join('\n') + '\n');
+          console.log('Canonicalized Windows temp dir:', realTmp);
+          NODE
+      - name: Mount Case-sensitive APFS temp volume on macOS
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -e
+          rm -f /tmp/uf-cs.dmg
+          mkdir -p /private/tmp/uf-cs
+          hdiutil create -size 1g -fs 'Case-sensitive APFS' -volname UnitFlowCS /tmp/uf-cs.dmg
+          hdiutil attach -nobrowse -mountpoint /private/tmp/uf-cs /tmp/uf-cs.dmg
+          chmod 700 /private/tmp/uf-cs
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const root = fs.realpathSync('/private/tmp/uf-cs');
+          const p = fs.mkdtempSync(path.join(root, 'probe-'));
+          fs.mkdirSync(path.join(p, 'Jobs'));
+          let csOk = false, normDistinct = false;
+          try { fs.mkdirSync(path.join(p, 'jobs')); csOk = true; } catch {}
+          fs.mkdirSync(path.join(p, 'Caf\u00e9'));
+          try { fs.mkdirSync(path.join(p, 'Cafe\u0301')); normDistinct = true; } catch {}
+          fs.rmSync(p, { recursive: true, force: true });
+          console.log('Mounted macOS TMPDIR:', root, { caseSensitive: csOk, unicodeNonNormalizing: normDistinct });
+          if (!csOk) throw new Error('Expected Case-sensitive APFS mount');
+          fs.appendFileSync(process.env.GITHUB_ENV, `TMPDIR=${root}\n`);
+          NODE
+      - name: Install Linux sandbox dependencies
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          bwrap --version || true
+      - name: Install dependencies (isolated DSH 0.3.0-rc.1 host stage with sibling UnitFlowCore fallback)
+        working-directory: repo
+        shell: bash
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const { execFileSync } = require('node:child_process');
+          const isWin = process.platform === 'win32';
+          const npmCmd = isWin ? 'npm.cmd' : 'npm';
+          const runNpm = (args, cwd = process.cwd()) =>
+            execFileSync(npmCmd, args, { cwd, stdio: 'inherit', shell: isWin });
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          const stageDir = path.resolve('..', '.dsh-deps-stage');
+          fs.rmSync(stageDir, { recursive: true, force: true });
+          fs.mkdirSync(stageDir, { recursive: true });
+          const stageDeps = { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) };
+          const writeStagePkg = (deps) => {
+            fs.writeFileSync(path.join(stageDir, 'package.json'), JSON.stringify({
+              name: 'dsh-unitflow-ci-deps',
+              private: true,
+              dependencies: deps,
+            }, null, 2));
+          };
+          let coreTgz = null;
+          try {
+            writeStagePkg(stageDeps);
+            try {
+              runNpm(['install', '--no-audit', '--no-fund', '--no-package-lock'], stageDir);
+              console.log('Installed DSH dependencies cleanly from npm registry.');
+            } catch {
+              const coreDir = path.resolve('..', 'UnitFlowCore');
+              if (!fs.existsSync(path.join(coreDir, 'package.json'))) {
+                console.error('npm install failed and sibling UnitFlowCore checkout is unavailable.');
+                process.exit(1);
+              }
+              console.log('Falling back to sibling UnitFlowCore checkout (unitflow-core not yet published at required range).');
+              const packed = execFileSync(npmCmd, ['pack', '--silent'], { cwd: coreDir, encoding: 'utf8', shell: isWin })
+                .trim().split(/\r?\n/).pop();
+              coreTgz = path.join(coreDir, packed);
+              const relTgz = path.relative(stageDir, coreTgz).replace(/\\/g, '/');
+              fs.rmSync(path.join(stageDir, 'node_modules'), { recursive: true, force: true });
+              writeStagePkg({ ...stageDeps, 'unitflow-core': `file:${relTgz}` });
+              runNpm(['install', '--no-audit', '--no-fund', '--no-package-lock'], stageDir);
+            }
+            fs.rmSync('node_modules', { recursive: true, force: true });
+            fs.renameSync(path.join(stageDir, 'node_modules'), 'node_modules');
+            const dshPkg = JSON.parse(fs.readFileSync(path.join('node_modules', '@deepseek-ai', 'dsh', 'package.json'), 'utf8'));
+            console.log('Verified @deepseek-ai/dsh version:', dshPkg.version);
+            if (dshPkg.version !== pkg.devDependencies['@deepseek-ai/dsh']) {
+              throw new Error(`Expected @deepseek-ai/dsh@${pkg.devDependencies['@deepseek-ai/dsh']}, got ${dshPkg.version}`);
+            }
+          } finally {
+            if (coreTgz) fs.rmSync(coreTgz, { force: true });
+            fs.rmSync(stageDir, { recursive: true, force: true });
+          }
+          NODE
+      - name: Pack, test & verify all 10 release slots (POSIX)
+        if: runner.os != 'Windows'
+        working-directory: repo
+        shell: bash
+        env:
+          BASE_VER: ${{ needs.parse-tag.outputs.base_version }}
+          CHANNEL: ${{ needs.parse-tag.outputs.channel }}
+          REV: ${{ needs.parse-tag.outputs.rev }}
+        run: |
+          node scripts/pack-line.mjs --all --out dist/lines
+          if [ "${{ runner.os }}" = "macOS" ]; then
+            node --test --test-concurrency=2 --test-timeout=90000 test/*.test.mjs
+          else
+            node --test --test-timeout=90000 test/*.test.mjs
+          fi
+          node scripts/pack-line.mjs --all --out dist/release-lines --base-version "$BASE_VER" --channel "$CHANNEL" --update-round "$REV"
+          node scripts/pack-line.mjs --all --check --out dist/release-lines --base-version "$BASE_VER" --channel "$CHANNEL" --update-round "$REV"
+      - name: Pack, test & verify all 10 release slots (Windows native pwsh)
+        if: runner.os == 'Windows'
+        working-directory: repo
+        shell: pwsh
+        env:
+          BASE_VER: ${{ needs.parse-tag.outputs.base_version }}
+          CHANNEL: ${{ needs.parse-tag.outputs.channel }}
+          REV: ${{ needs.parse-tag.outputs.rev }}
+        run: |
+          node scripts/pack-line.mjs --all --out dist/lines
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          @'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const { spawn, spawnSync } = require('node:child_process');
+          const SERIAL_FILES = new Set([path.join('test', 'dsh-scheme-a-windows.test.mjs')]);
+          const allFiles = fs.readdirSync('test').filter(f => f.endsWith('.test.mjs')).sort().map(f => path.join('test', f));
+          const files = allFiles.filter(f => !SERIAL_FILES.has(f));
+          const serialFiles = allFiles.filter(f => SERIAL_FILES.has(f));
+          const CONCURRENCY = 2;
+          const FILE_TIMEOUT_MS = 480000;
+          let idx = 0, failed = 0, passed = 0;
+          function killTree(pid) {
+            try { spawnSync(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'taskkill.exe'), ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' }); } catch {}
+          }
+          function runOne(file) {
+            return new Promise(resolve => {
+              const t0 = Date.now();
+              const child = spawn(process.execPath, ['--test', '--test-force-exit', '--test-timeout=180000', '--test-reporter=tap', file], { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+              let out = '', err = '', timedOut = false;
+              child.stdout.on('data', d => { out += d; });
+              child.stderr.on('data', d => { err += d; });
+              const timer = setTimeout(() => { timedOut = true; killTree(child.pid); }, FILE_TIMEOUT_MS);
+              child.on('close', code => {
+                clearTimeout(timer);
+                const secs = ((Date.now() - t0) / 1000).toFixed(1);
+                const diagLines = out.split(/\r?\n/).filter(l => l.includes('[NTFS-PROBE]') || l.includes('[SCHEME-A]'));
+                if (!timedOut && code === 0) {
+                  passed++;
+                  console.log(`[PASS] ${file} (${secs}s)`);
+                  for (const dl of diagLines) console.log('  ' + dl.trim());
+                } else {
+                  failed++;
+                  console.log(`[${timedOut ? 'TIMEOUT' : 'FAIL'}] ${file} (exit=${code}, ${secs}s)`);
+                  for (const dl of diagLines) console.log('  ' + dl.trim());
+                  const lines = out.split(/\r?\n/);
+                  let printing = false;
+                  for (const line of lines) {
+                    if (/^not ok /.test(line)) { printing = true; console.log('  ' + line); }
+                    else if (printing && (/^  /.test(line) || line === '')) { console.log('  ' + line); }
+                    else { printing = false; }
+                  }
+                  if (timedOut) {
+                    console.log('  [last tap lines before timeout]');
+                    for (const l of lines.slice(-15)) console.log('  ' + l);
+                  }
+                  if (err.trim()) console.log('  [stderr] ' + err.trim().slice(0, 1200));
+                }
+                resolve();
+              });
+            });
+          }
+          (async () => {
+            await Promise.all(Array.from({ length: CONCURRENCY }, async () => { while (idx < files.length) await runOne(files[idx++]); }));
+            for (const sf of serialFiles) await runOne(sf);
+            console.log(`Windows release suite summary: ${passed}/${allFiles.length} files passed, ${failed} failed.`);
+            process.exit(failed ? 1 : 0);
+          })();
+          '@ | node -
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/pack-line.mjs --all --out dist/release-lines --base-version "$env:BASE_VER" --channel "$env:CHANNEL" --update-round "$env:REV"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/pack-line.mjs --all --check --out dist/release-lines --base-version "$env:BASE_VER" --channel "$env:CHANNEL" --update-round "$env:REV"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Detach macOS Case-sensitive APFS temp volume
+        if: always() && runner.os == 'macOS'
+        shell: bash
+        run: |
+          hdiutil detach /private/tmp/uf-cs -force || true
+          rm -f /tmp/uf-cs.dmg
+
+  publish:
+    name: Publish 10 Slots to npm + GitHub Release
+    needs: [parse-tag, verify]
+    if: ${{ needs.parse-tag.outputs.dry_run != 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: repo
+      - name: Optional fallback checkout of UnitFlowCore@main
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          repository: oldcitynight/UnitFlowCore
+          ref: main
+          path: UnitFlowCore
+          token: ${{ secrets.UNITFLOW_READ_TOKEN || github.token }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Ensure npm >= 11.5.1 for OIDC Trusted Publishing
+        shell: bash
+        run: |
+          NPM_VER="$(npm --version)"
+          echo "Current npm version: $NPM_VER"
+          node -e '
+            const cur = process.argv[1].split(".").map(Number);
+            const min = [11, 5, 1];
+            for (let i = 0; i < 3; i++) {
+              if ((cur[i] || 0) > min[i]) process.exit(0);
+              if ((cur[i] || 0) < min[i]) process.exit(1);
+            }
+          ' "$NPM_VER" || npm install -g npm@latest
+          echo "Effective npm version: $(npm --version)"
+      - name: Install dependencies (isolated DSH 0.3.0-rc.1 host stage with sibling UnitFlowCore fallback)
+        working-directory: repo
+        shell: bash
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const { execFileSync } = require('node:child_process');
+          const isWin = process.platform === 'win32';
+          const npmCmd = isWin ? 'npm.cmd' : 'npm';
+          const runNpm = (args, cwd = process.cwd()) =>
+            execFileSync(npmCmd, args, { cwd, stdio: 'inherit', shell: isWin });
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          const stageDir = path.resolve('..', '.dsh-deps-stage');
+          fs.rmSync(stageDir, { recursive: true, force: true });
+          fs.mkdirSync(stageDir, { recursive: true });
+          const stageDeps = { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) };
+          const writeStagePkg = (deps) => {
+            fs.writeFileSync(path.join(stageDir, 'package.json'), JSON.stringify({
+              name: 'dsh-unitflow-ci-deps',
+              private: true,
+              dependencies: deps,
+            }, null, 2));
+          };
+          let coreTgz = null;
+          try {
+            writeStagePkg(stageDeps);
+            try {
+              runNpm(['install', '--no-audit', '--no-fund', '--no-package-lock'], stageDir);
+              console.log('Installed DSH dependencies cleanly from npm registry.');
+            } catch {
+              const coreDir = path.resolve('..', 'UnitFlowCore');
+              if (!fs.existsSync(path.join(coreDir, 'package.json'))) {
+                console.error('npm install failed and sibling UnitFlowCore checkout is unavailable.');
+                process.exit(1);
+              }
+              console.log('Falling back to sibling UnitFlowCore checkout (unitflow-core not yet published at required range).');
+              const packed = execFileSync(npmCmd, ['pack', '--silent'], { cwd: coreDir, encoding: 'utf8', shell: isWin })
+                .trim().split(/\r?\n/).pop();
+              coreTgz = path.join(coreDir, packed);
+              const relTgz = path.relative(stageDir, coreTgz).replace(/\\/g, '/');
+              fs.rmSync(path.join(stageDir, 'node_modules'), { recursive: true, force: true });
+              writeStagePkg({ ...stageDeps, 'unitflow-core': `file:${relTgz}` });
+              runNpm(['install', '--no-audit', '--no-fund', '--no-package-lock'], stageDir);
+            }
+            fs.rmSync('node_modules', { recursive: true, force: true });
+            fs.renameSync(path.join(stageDir, 'node_modules'), 'node_modules');
+          } finally {
+            if (coreTgz) fs.rmSync(coreTgz, { force: true });
+            fs.rmSync(stageDir, { recursive: true, force: true });
+          }
+          NODE
+      - name: Pack & check all 10 DSH compatibility slots
+        working-directory: repo
+        shell: bash
+        env:
+          BASE_VER: ${{ needs.parse-tag.outputs.base_version }}
+          CHANNEL: ${{ needs.parse-tag.outputs.channel }}
+          REV: ${{ needs.parse-tag.outputs.rev }}
+        run: |
+          node scripts/pack-line.mjs --all --out dist/lines --base-version "$BASE_VER" --channel "$CHANNEL" --update-round "$REV"
+          node scripts/pack-line.mjs --all --check --out dist/lines --base-version "$BASE_VER" --channel "$CHANNEL" --update-round "$REV"
+      - name: Publish all 10 slots to npm via OIDC Trusted Publishing
+        working-directory: repo
+        shell: bash
+        env:
+          NPM_CONFIG_PROVENANCE: ${{ github.event.repository.private == false }}
+          NODE_AUTH_TOKEN: ""
+          BASE_VER: ${{ needs.parse-tag.outputs.base_version }}
+          CHANNEL: ${{ needs.parse-tag.outputs.channel }}
+          REV: ${{ needs.parse-tag.outputs.rev }}
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const { execFileSync } = require('node:child_process');
+          const base = process.env.BASE_VER;
+          const channel = process.env.CHANNEL;
+          const rev = process.env.REV;
+          const lines = JSON.parse(fs.readFileSync('compat/lines.json', 'utf8'));
+          const ordered = [...lines].sort((a, b) => b.slot - a.slot);
+          for (const row of ordered) {
+            const ver = `${base}-${channel}${rev}${row.slot}`;
+            const tgz = path.resolve('dist', 'lines', `dsh-unitflow-${ver}.tgz`);
+            if (!fs.existsSync(tgz)) throw new Error(`Missing packed tarball: ${tgz}`);
+            let distTag = row.tag;
+            if (channel === 'rc' && distTag === 'latest') distTag = `dsh-${row.host}`;
+            let exists = false;
+            try {
+              execFileSync('npm', ['view', `dsh-unitflow@${ver}`, 'version'], { stdio: 'pipe' });
+              exists = true;
+            } catch {}
+            if (exists) {
+              console.log(`SKIP: dsh-unitflow@${ver} is already published on npm.`);
+              continue;
+            }
+            console.log(`Publishing dsh-unitflow@${ver} (slot ${row.slot}) with --tag ${distTag}...`);
+            execFileSync('npm', ['publish', tgz, '--access', 'public', '--tag', distTag], { stdio: 'inherit' });
+          }
+          NODE
+      - name: Create or update GitHub Release
+        working-directory: repo
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.parse-tag.outputs.tag }}
+          IS_PRE: ${{ needs.parse-tag.outputs.is_prerelease }}
+        run: |
+          PRE_FLAG=()
+          if [ "$IS_PRE" = "true" ]; then PRE_FLAG+=(--prerelease); fi
+          ASSETS=(dist/lines/*.tgz dist/lines/DSH-COMPATIBILITY.json dist/lines/SHA256SUMS.json)
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${ASSETS[@]}" --clobber
+          else
+            gh release create "$TAG" "${ASSETS[@]}" \
+              --target "${{ github.sha }}" \
+              --title "dsh-unitflow $TAG (10 compatibility slots)" \
+              --generate-notes \
+              "${PRE_FLAG[@]}"
+          fi

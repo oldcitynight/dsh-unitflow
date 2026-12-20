@@ -1,0 +1,227 @@
+name: CI (3-OS)
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: repo
+      - name: Optional fallback checkout of UnitFlowCore@main
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          repository: oldcitynight/UnitFlowCore
+          ref: main
+          path: UnitFlowCore
+          token: ${{ secrets.UNITFLOW_READ_TOKEN || github.token }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Canonicalize TEMP/TMP/TMPDIR on Windows
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const os = require('node:os');
+          const realTmp = fs.realpathSync.native(os.tmpdir());
+          const lines = [`TEMP=${realTmp}`, `TMP=${realTmp}`, `TMPDIR=${realTmp}`];
+          fs.appendFileSync(process.env.GITHUB_ENV, lines.join('\n') + '\n');
+          console.log('Canonicalized Windows temp dir:', realTmp);
+          NODE
+      - name: Mount Case-sensitive APFS temp volume on macOS
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -e
+          rm -f /tmp/uf-cs.dmg
+          mkdir -p /private/tmp/uf-cs
+          hdiutil create -size 1g -fs 'Case-sensitive APFS' -volname UnitFlowCS /tmp/uf-cs.dmg
+          hdiutil attach -nobrowse -mountpoint /private/tmp/uf-cs /tmp/uf-cs.dmg
+          chmod 700 /private/tmp/uf-cs
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const root = fs.realpathSync('/private/tmp/uf-cs');
+          const p = fs.mkdtempSync(path.join(root, 'probe-'));
+          fs.mkdirSync(path.join(p, 'Jobs'));
+          let csOk = false, normDistinct = false;
+          try { fs.mkdirSync(path.join(p, 'jobs')); csOk = true; } catch {}
+          fs.mkdirSync(path.join(p, 'Caf\u00e9'));
+          try { fs.mkdirSync(path.join(p, 'Cafe\u0301')); normDistinct = true; } catch {}
+          fs.rmSync(p, { recursive: true, force: true });
+          console.log('Mounted macOS TMPDIR:', root, { caseSensitive: csOk, unicodeNonNormalizing: normDistinct });
+          if (!csOk) throw new Error('Expected Case-sensitive APFS mount');
+          fs.appendFileSync(process.env.GITHUB_ENV, `TMPDIR=${root}\n`);
+          NODE
+      - name: Install Linux sandbox dependencies
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          bwrap --version || true
+      - name: Install dependencies (isolated DSH 0.3.0-rc.1 host stage with sibling UnitFlowCore fallback)
+        working-directory: repo
+        shell: bash
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const { execFileSync } = require('node:child_process');
+          const isWin = process.platform === 'win32';
+          const npmCmd = isWin ? 'npm.cmd' : 'npm';
+          const runNpm = (args, cwd = process.cwd()) =>
+            execFileSync(npmCmd, args, { cwd, stdio: 'inherit', shell: isWin });
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          const stageDir = path.resolve('..', '.dsh-deps-stage');
+          fs.rmSync(stageDir, { recursive: true, force: true });
+          fs.mkdirSync(stageDir, { recursive: true });
+          const stageDeps = { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) };
+          const writeStagePkg = (deps) => {
+            fs.writeFileSync(path.join(stageDir, 'package.json'), JSON.stringify({
+              name: 'dsh-unitflow-ci-deps',
+              private: true,
+              dependencies: deps,
+            }, null, 2));
+          };
+          let coreTgz = null;
+          try {
+            writeStagePkg(stageDeps);
+            try {
+              runNpm(['install', '--no-audit', '--no-fund', '--no-package-lock'], stageDir);
+              console.log('Installed DSH dependencies cleanly from npm registry.');
+            } catch {
+              const coreDir = path.resolve('..', 'UnitFlowCore');
+              if (!fs.existsSync(path.join(coreDir, 'package.json'))) {
+                console.error('npm install failed and sibling UnitFlowCore checkout is unavailable.');
+                process.exit(1);
+              }
+              console.log('Falling back to sibling UnitFlowCore checkout (unitflow-core not yet published at required range).');
+              const packed = execFileSync(npmCmd, ['pack', '--silent'], { cwd: coreDir, encoding: 'utf8', shell: isWin })
+                .trim().split(/\r?\n/).pop();
+              coreTgz = path.join(coreDir, packed);
+              const relTgz = path.relative(stageDir, coreTgz).replace(/\\/g, '/');
+              fs.rmSync(path.join(stageDir, 'node_modules'), { recursive: true, force: true });
+              writeStagePkg({ ...stageDeps, 'unitflow-core': `file:${relTgz}` });
+              runNpm(['install', '--no-audit', '--no-fund', '--no-package-lock'], stageDir);
+            }
+            fs.rmSync('node_modules', { recursive: true, force: true });
+            fs.renameSync(path.join(stageDir, 'node_modules'), 'node_modules');
+            const dshPkg = JSON.parse(fs.readFileSync(path.join('node_modules', '@deepseek-ai', 'dsh', 'package.json'), 'utf8'));
+            console.log('Verified @deepseek-ai/dsh version:', dshPkg.version);
+            if (dshPkg.version !== pkg.devDependencies['@deepseek-ai/dsh']) {
+              throw new Error(`Expected @deepseek-ai/dsh@${pkg.devDependencies['@deepseek-ai/dsh']}, got ${dshPkg.version}`);
+            }
+          } finally {
+            if (coreTgz) fs.rmSync(coreTgz, { force: true });
+            fs.rmSync(stageDir, { recursive: true, force: true });
+          }
+          NODE
+      - name: Pack all 10 DSH compatibility lines
+        working-directory: repo
+        shell: bash
+        run: node scripts/pack-line.mjs --all --out dist/lines
+      - name: Run dsh-unitflow test suite (POSIX)
+        if: runner.os != 'Windows'
+        working-directory: repo
+        shell: bash
+        run: |
+          if [ "${{ runner.os }}" = "macOS" ]; then
+            node --test --test-concurrency=2 --test-timeout=90000 test/*.test.mjs
+          else
+            node --test --test-timeout=90000 test/*.test.mjs
+          fi
+      - name: Run dsh-unitflow test suite (Windows native pwsh)
+        if: runner.os == 'Windows'
+        working-directory: repo
+        shell: pwsh
+        run: |
+          Write-Host "tar:" (Get-Command tar).Source
+          @'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const { spawn, spawnSync } = require('node:child_process');
+          const SERIAL_FILES = new Set([path.join('test', 'dsh-scheme-a-windows.test.mjs')]);
+          const allFiles = fs.readdirSync('test').filter(f => f.endsWith('.test.mjs')).sort().map(f => path.join('test', f));
+          const files = allFiles.filter(f => !SERIAL_FILES.has(f));
+          const serialFiles = allFiles.filter(f => SERIAL_FILES.has(f));
+          const CONCURRENCY = 2;
+          const FILE_TIMEOUT_MS = 480000;
+          let idx = 0, failed = 0, passed = 0;
+          function killTree(pid) {
+            try { spawnSync(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'taskkill.exe'), ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' }); } catch {}
+          }
+          function runOne(file) {
+            return new Promise(resolve => {
+              const t0 = Date.now();
+              const child = spawn(process.execPath, ['--test', '--test-force-exit', '--test-timeout=180000', '--test-reporter=tap', file], { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+              let out = '', err = '', timedOut = false;
+              child.stdout.on('data', d => { out += d; });
+              child.stderr.on('data', d => { err += d; });
+              const timer = setTimeout(() => { timedOut = true; killTree(child.pid); }, FILE_TIMEOUT_MS);
+              child.on('close', code => {
+                clearTimeout(timer);
+                const secs = ((Date.now() - t0) / 1000).toFixed(1);
+                const diagLines = out.split(/\r?\n/).filter(l => l.includes('[NTFS-PROBE]') || l.includes('[SCHEME-A]'));
+                if (!timedOut && code === 0) {
+                  passed++;
+                  console.log(`[PASS] ${file} (${secs}s)`);
+                  for (const dl of diagLines) console.log('  ' + dl.trim());
+                } else {
+                  failed++;
+                  console.log(`[${timedOut ? 'TIMEOUT' : 'FAIL'}] ${file} (exit=${code}, ${secs}s)`);
+                  for (const dl of diagLines) console.log('  ' + dl.trim());
+                  const lines = out.split(/\r?\n/);
+                  let printing = false;
+                  for (const line of lines) {
+                    if (/^not ok /.test(line)) { printing = true; console.log('  ' + line); }
+                    else if (printing && (/^  /.test(line) || line === '')) { console.log('  ' + line); }
+                    else { printing = false; }
+                  }
+                  if (timedOut) {
+                    console.log('  [last tap lines before timeout]');
+                    for (const l of lines.slice(-15)) console.log('  ' + l);
+                  }
+                  if (err.trim()) console.log('  [stderr] ' + err.trim().slice(0, 1200));
+                }
+                resolve();
+              });
+            });
+          }
+          (async () => {
+            await Promise.all(Array.from({ length: CONCURRENCY }, async () => { while (idx < files.length) await runOne(files[idx++]); }));
+            for (const sf of serialFiles) await runOne(sf);
+            console.log(`Windows suite summary: ${passed}/${allFiles.length} files passed, ${failed} failed.`);
+            process.exit(failed ? 1 : 0);
+          })();
+          '@ | node -
+      - name: Verify packed 10-slot manifests
+        working-directory: repo
+        shell: bash
+        run: node scripts/pack-line.mjs --all --check --out dist/lines
+      - name: Detach macOS Case-sensitive APFS temp volume
+        if: always() && runner.os == 'macOS'
+        shell: bash
+        run: |
+          hdiutil detach /private/tmp/uf-cs -force || true
+          rm -f /tmp/uf-cs.dmg
